@@ -2692,7 +2692,8 @@ void EntityList::UpdateWho(bool iSendFullUpdate)
 
 	auto it = client_list.begin();
 	while (it != client_list.end()) {
-		if (it->second->HasWorldSession()) {
+		// Keep the authenticated world entry alive while the client loads. CompleteConnect publishes InZone.
+		if (it->second->HasWorldSession() || (!iSendFullUpdate && it->second->IsLoadingZone())) {
 			if (iSendFullUpdate) {
 				it->second->UpdateWho();
 			} else {

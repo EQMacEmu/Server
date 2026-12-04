@@ -339,6 +339,7 @@ public:
 	inline bool ClientDataLoaded() const { return client_data_loaded; }
 	inline bool Connected() const { return (client_state == CLIENT_CONNECTED); }
 	inline bool HasWorldSession() const { return (client_state == CLIENT_CONNECTED || client_state == CLIENT_LINKDEAD); }
+	inline bool IsLoadingZone() { return client_state == CLIENT_CONNECTING && zone_load_timer.Enabled(); }
 	inline bool IsZoningOut() const
 	{
 		return m_pending_zone_transfer.phase == ZoneTransferPhase::AwaitingWorldResponse ||
@@ -1289,6 +1290,7 @@ private:
 	static constexpr uint32 ZoneTransferDepartureTimeoutMs = 180000; // waiting for OP_DeleteSpawn after the destination was saved
 	static constexpr uint32 DeadClientRemovalTimeoutMs = 25000;
 	static constexpr uint32 InitialConnectionTimeoutMs = 10000;
+	static constexpr uint32 ZoneLoadTimeoutMs = 180000;
 	static constexpr uint32 PendingConfirmationTimeoutMs = 3610000; // client dialogs expire after one hour; allow a small grace period
 	PendingZoneTransfer m_pending_zone_transfer;
 	PendingResurrection m_pending_resurrection;
@@ -1301,6 +1303,7 @@ private:
 	PTimerList p_timers; //persistent timers
 	Timer initial_connection_timer;
 	Timer get_auth_timer;
+	Timer zone_load_timer;
 	Timer camp_timer;
 	Timer process_timer;
 	Timer stamina_timer;

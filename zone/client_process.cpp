@@ -68,6 +68,9 @@ bool Client::Process() {
 		Kick();
 	}
 
+	if (IsLoadingZone() && zone_load_timer.Check(false))
+		Kick("Zone entry timed out waiting for the client to finish loading");
+
 	if (client_state == CLIENT_LINKDEAD && linkdead_timer.Check())
 		Disconnect();
 
@@ -548,7 +551,11 @@ bool Client::Process() {
 		}
 	}
 
-	if (transport_ended)
+	if (transport_ended && IsLoadingZone())
+	{
+		Disconnect();
+	}
+	else if (transport_ended)
 	{
 		CloseStream(
 			m_pending_zone_transfer.phase == ZoneTransferPhase::AwaitingDeleteSpawn

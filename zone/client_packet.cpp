@@ -365,6 +365,7 @@ int Client::HandlePacket(const EQApplicationPacket *app)
 // Finish client connecting state
 void Client::CompleteConnect()
 {
+	zone_load_timer.Disable();
 	UpdateWho();
 	client_state = CLIENT_CONNECTED;
 
@@ -1784,6 +1785,7 @@ void Client::Handle_Connect_OP_ZoneEntry(const EQApplicationPacket *app)
 
 	SetAttackTimer();
 	conn_state = ZoneInfoSent;
+	zone_load_timer.Start(ZoneLoadTimeoutMs);
 	zoneinpacket_timer.Start();
 	return;
 }
