@@ -2108,6 +2108,9 @@ bool Mob::SpellFinished(uint16 spell_id, Mob *spell_target, CastingSlot slot, ui
 		auto beacon = new Beacon(beacon_loc, spells[spell_id].AEDuration);
 		entity_list.AddBeacon(beacon);
 		LogSpellsDetail("Spell [{}]: AE duration beacon created, entity id [{}]", spell_id, beacon->GetID());
+		// The client does Sentinel's alerts itself, from a projectile the caster is sent.
+		if (IsClient() && IsEffectInSpell(spell_id, SE_Sentinel))
+			CastToClient()->SendSentinelProjectile(spell_id, beacon_loc);
 		spell_target = nullptr;
 		ae_center = beacon;
 		CastAction = AECaster;
@@ -2671,6 +2674,35 @@ bool Mob::CancelMagicShouldAggro(uint16 spell_id, Mob* spelltar)
 	}
 
 	return true;
+}
+
+// Sentinel (SE_Sentinel) is done by the caster's client, not the server. The client keeps a spell
+// projectile (effect_type 9) that sits still at the target for the spell's AEDuration
+// (EQMissile::ProcessMissile sets target type 8 spells down on their target). Every 2 seconds
+// (CDisplay::MoveMissile) it checks for any spawn that is moving, within 2.5 times the spell's
+// aoerange and in line of sight of the projectile, and prints "You have triggered your sentinel."
+// or "<name> has triggered your sentinel." (EQMissile::HitActor). Only the caster is sent the
+// projectile: any client that has it shows these messages as if the sentinel were its own.
+void Client::SendSentinelProjectile(uint16 spell_id, Mob *target)
+{
+	if (!IsValidSpell(spell_id) || !target)
+		return;
+
+	auto outapp = new EQApplicationPacket(OP_Projectile, sizeof(Arrow_Struct));
+	Arrow_Struct *as = (Arrow_Struct *)outapp->pBuffer;
+	as->type = 1;
+	as->src_x = target->GetX();
+	as->src_y = target->GetY();
+	as->src_z = target->GetZ();
+	as->source_id = GetID();
+	as->target_id = target->GetID();
+	as->object_id = spell_id;
+	as->effect_type = 9;
+	// The client draws this model at the spot for the whole duration (with no model it draws IT63,
+	// a bag). The original model isn't known; this is the one ProjectileAnimation() uses for bolts.
+	strn0cpy(as->model_name, "IT68", 16);
+	QueuePacket(outapp);
+	safe_delete(outapp);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
