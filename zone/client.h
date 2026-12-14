@@ -418,6 +418,7 @@ public:
 	inline uint8 GetLanguageSkill(uint16 n) const { return m_pp.languages[n]; }
 
 	void SendPickPocketResponse(Mob *from, uint32 amt, int type, int16 slotid = 0, EQ::ItemInstance* inst = nullptr, bool skipskill = false);
+	void SendSentinelProjectile(uint16 spell_id, Mob *target);
 	bool GetPickPocketSlot(EQ::ItemInstance* inst, int16& slotid);
 
 	inline const char* GetLastName() const { return lastname; }
