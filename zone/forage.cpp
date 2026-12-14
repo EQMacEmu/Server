@@ -329,6 +329,20 @@ bool Client::TryFishing()
 		fishing_timer.Start(11000);
 		parse->EventPlayer(EVENT_FISH_START, this, "", 0);
 
+		// Other clients show the hook's splash from an OP_BeginCast with spell_id 0xFFFF
+		// (CEverQuest_StartCasting): the 32 bits at offset 4 are how far in front of the
+		// fisher the hook lands. If that spot is water, they play the splash effect and its
+		// sound at the water's surface. The fisher's own client makes its own splash, 16 to
+		// 32 units out (EQ_Character::DoFishingEvent), so it isn't sent this.
+		auto outapp = new EQApplicationPacket(OP_BeginCast, sizeof(BeginCast_Struct));
+		BeginCast_Struct *begincast = (BeginCast_Struct *)outapp->pBuffer;
+		begincast->caster_id = GetID();
+		begincast->spell_id = 0xFFFF;
+		begincast->cast_time = zone->random.Int(16, 32);
+		begincast->unknown = 0;
+		entity_list.QueueCloseClients(this, outapp, true, RuleI(Range, BeginCast));
+		safe_delete(outapp);
+
 		return true;
 	}
 
