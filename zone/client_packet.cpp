@@ -18,6 +18,7 @@
 #include "../common/global_define.h"
 #include "../common/eqemu_logsys.h"
 #include "../common/opcodemgr.h"
+#include <algorithm>
 #include <iomanip>
 #include <iostream>
 #include <cstdint>
@@ -3226,7 +3227,18 @@ void Client::Handle_OP_Consume(const EQApplicationPacket *app)
 		return;
 	}
 
-	EQ::ItemInstance *myitem = GetInv().GetItem(pcs->slot);
+	const bool auto_consume = pcs->auto_consumed == -1;
+	if (!auto_consume && pcs->auto_consumed != 999)
+		return;
+
+	// Validate the full wire slot before narrowing it for the inventory API.
+	const bool general_bag = pcs->slot >= EQ::invbag::GENERAL_BAGS_BEGIN && pcs->slot <= EQ::invbag::GENERAL_BAGS_END;
+	const bool top_level = pcs->slot <= EQ::invslot::GENERAL_END && (!auto_consume || pcs->slot >= EQ::invslot::GENERAL_BEGIN);
+	if (!top_level && !general_bag)
+		return;
+
+	const auto slot = static_cast<int16>(pcs->slot);
+	EQ::ItemInstance *myitem = GetInv().GetItem(slot);
 	if (myitem == nullptr)
 	{
 		LogError("Consuming from empty slot [{}]", pcs->slot);
@@ -3237,22 +3249,18 @@ void Client::Handle_OP_Consume(const EQApplicationPacket *app)
 		return;
 
 	uint8 expectItemType = pcs->type == 1 ? EQ::item::ItemTypeFood : EQ::item::ItemTypeDrink;
-	if (consume_item->ItemType != expectItemType)
+	if (consume_item->ItemClass != EQ::item::ItemClassCommon || consume_item->ItemType != expectItemType)
 	{
 		// I think this can happen when quickly swapping items in inventory, like after a forage
 		LogError("[{}] tried to consume something that isn't food or drink from slot [{}] : [{}]", name, pcs->slot, consume_item->Name);
 		return;
 	}
 	
-	bool auto_consume = pcs->auto_consumed == -1;
-	int16 amountMod = auto_consume ? 100 : 50; // force feeding gives half as much fullness
-	int16 amount = amountMod * consume_item->CastTime;
-	int16 oldValue = consume_item->ItemType == EQ::item::ItemTypeFood ? GetHunger() : GetThirst();
-	int16 newValue = oldValue + amount;
-	if (!auto_consume && newValue > 6000)
-	{
-		newValue = 6000; // force feeding limits you to 6000 but auto eating can get you up to 32000
-	}
+	// 6000 limits the client's manual attempt and local prediction.
+	// Al'Kabor credited a full manual portion even when it raised food from 5348 to 6598 observed in a packet capture.
+	const int64 amount = (auto_consume ? 100LL : 50LL) * consume_item->CastTime; // force feeding grants half as much nutrition as auto eating
+	const auto current = pcs->type == 1 ? GetHunger() : GetThirst();
+	const auto newValue = static_cast<int16>(std::clamp<int64>(current + amount, 0, 32000));
 
 	if (consume_item->ItemType == EQ::item::ItemTypeFood)
 	{
@@ -3269,9 +3277,7 @@ void Client::Handle_OP_Consume(const EQApplicationPacket *app)
 			entity_list.MessageClose_StringID(this, true, 50, 0, StringID::DRINKING_MESSAGE, GetName(), consume_item->Name);
 	}
 
-	//Message(MT_Broadcasts, "Consumed %s from slot %d auto_consume %d amount %d newValue %d", consume_item->Name, pcs->slot, auto_consume, amount, newValue);
-
-	DeleteItemInInventory(pcs->slot, 1, false);
+	DeleteItemInInventory(slot, 1, false);
 	SendStaminaUpdate();
 }
 

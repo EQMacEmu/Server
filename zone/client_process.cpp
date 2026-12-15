@@ -1961,7 +1961,7 @@ void Client::ProcessHungerThirst()
 	uint32 metabolismLevel = GetAA(aaInnateMetabolism);
 	if(metabolismLevel)
 	{
-		int mod = 100;
+		int mod = 0;
 		switch (metabolismLevel)
 		{
 		case 1:
@@ -1981,14 +1981,17 @@ void Client::ProcessHungerThirst()
 		stamina_timer.SetDuration(timer, true);
 	}
 
-	// digest some food/water
 	if (stamina_timer.Check())
 	{
-		// horse triples consumption of food and water
-		int32 consumption = GetHorseId() ? 96 : 32;
-		SetHunger(GetHunger() > consumption ? GetHunger() - consumption : 0);
-		SetThirst(GetThirst() > consumption ? GetThirst() - consumption : 0);
-		SendStaminaUpdate();
+		const auto zone_id = GetZoneID();
+		// water cost doubles in the ro desert
+		const bool desert = zone_id == Zones::NRO || zone_id == Zones::SRO || zone_id == Zones::OASIS;
+		// horses triple consumption resulting in 6-fold water consumption in a desert
+		const int32 food_loss = GetHorseId() ? 96 : 32;
+		const int32 water_loss = desert ? 2 * food_loss : food_loss;
+		SetHunger(GetHunger() > food_loss ? GetHunger() - food_loss : 0);
+		SetThirst(GetThirst() > water_loss ? GetThirst() - water_loss : 0);
+		// ProcessFatigue reports both counters on the regular six-second tick.
 	}
 }
 

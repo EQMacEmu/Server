@@ -1946,6 +1946,7 @@ void Client::SendStaminaUpdate()
 	sta->food = m_pp.hunger_level;
 	sta->water = m_pp.thirst_level;
 	sta->fatigue = m_pp.fatigue;
+	sta->reserved = 0;
 	//Message(MT_Broadcasts, "OP_Stamina hunger %d thirst %d fatigue %d timer duration %d remaining %d", (int)sta->food, (int)sta->water, (int)sta->fatigue, stamina_timer.GetDuration(), stamina_timer.GetRemainingTime());
 	QueuePacket(outapp);
 	safe_delete(outapp);

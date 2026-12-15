@@ -1223,17 +1223,16 @@ struct ManaUpdate_Struct
 /*04*/
 };
 
-/*
-** Stamina
-** Length: 8 Bytes
-** OpCode: 5741
-*/
-struct Stamina_Struct {
-/*00*/ int16 food;		// clamped to 0 - 32000
-/*02*/ int16 water;		// clamped to 0 - 32000
-/*04*/ int8 fatigue;	// clamped to 0 - 100
-/*05*/ //uint8 pad1[3];	// just alignment padding
+// Al'Kabor OP_Stamina (0x4157) has a 6 byte payload observed in packet captures
+struct Stamina_Struct
+{
+/*00*/ int16 food;
+/*02*/ int16 water;
+/*04*/ int8 fatigue;
+/*05*/ uint8 reserved;
 };
+static_assert(sizeof(Stamina_Struct) == 6);
+static_assert(offsetof(Stamina_Struct, fatigue) == 4);
 
 /*
 ** Level Update
@@ -1299,6 +1298,7 @@ struct Consume_Struct
 	/*012*/ uint32 type; // 0x01=Food 0x02=Water
 	/*016*/
 };
+static_assert(sizeof(Consume_Struct) == 16);
 
 // Original client moveItem layout
 struct MoveItem_Struct {
