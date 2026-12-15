@@ -294,6 +294,7 @@ bool IsGroupOnlySpell(uint16 spell_id)
 	return IsValidSpell(spell_id) && 
 	(
 		spells[spell_id].goodEffect == 2 || 
+		spell_id == SPELL_SCALE_OF_WOLF || // hardcoded in the client too, which ignores this buff from casters outside the group
 		spell_id == SPELL_TORPOR ||
 		spell_id == SPELL_CALL_OF_THE_HERO ||
 		IsEffectInSpell(spell_id, SE_InvisVsUndead) ||
