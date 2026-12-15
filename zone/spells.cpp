@@ -2975,61 +2975,18 @@ bool Mob::SpellOnTarget(uint16 spell_id, Mob* spelltar, bool reflect, bool use_r
 			if(IsClient() &&	//let NPCs do beneficial spells on anybody if they want, should be the job of the AI, not the spell code to prevent this from going wrong
 				spelltar != this)
 			{
-
-				Client* pClient = nullptr;
-				Raid* pRaid = nullptr;
-				Group* pBasicGroup = nullptr;
-				uint32 nGroup = 0; //raid group
-
-				Client* pClientTarget = nullptr;
-				Raid* pRaidTarget = nullptr;
-				Group* pBasicGroupTarget = nullptr;
-				uint32 nGroupTarget = 0; //raid group
-
-				Client* pClientTargetPet = nullptr;
-				Raid* pRaidTargetPet = nullptr;
-				Group* pBasicGroupTargetPet = nullptr;
-				uint32 nGroupTargetPet = 0; //raid group
-
-				//Caster client pointers
-				pClient = this->CastToClient();
-				pRaid = entity_list.GetRaidByClient(pClient);
-				pBasicGroup = entity_list.GetGroupByMob(this);
-				if(pRaid)
-					nGroup = pRaid->GetGroup(pClient) + 1;
-
-				//Target client pointers
-				if(spelltar->IsClient()) {
-					pClientTarget = spelltar->CastToClient();
-					pRaidTarget = entity_list.GetRaidByClient(pClientTarget);
-					pBasicGroupTarget = entity_list.GetGroupByMob(spelltar);
-					if(pRaidTarget)
-						nGroupTarget = pRaidTarget->GetGroup(pClientTarget) + 1;
-				}
-
-				if(spelltar->IsPet()) {
-					Mob *owner = spelltar->GetOwner();
-					if(owner->IsClient()) {
-						pClientTargetPet = owner->CastToClient();
-						pRaidTargetPet = entity_list.GetRaidByClient(pClientTargetPet);
-						pBasicGroupTargetPet = entity_list.GetGroupByMob(owner);
-						if(pRaidTargetPet)
-							nGroupTargetPet = pRaidTargetPet->GetGroup(pClientTargetPet) + 1;
+				bool allowed = IsBeneficialAllowed(spelltar);
+				if (allowed && IsGroupOnlySpell(spell_id))
+				{
+					allowed = InSameGroup(spelltar);
+					if (!allowed && spelltar->IsPet())
+					{
+						// Only the primary pet gets the solo exception.
+						allowed = spelltar == GetPet() || InSameGroup(spelltar->GetOwner(), false);
 					}
-
 				}
 
-				if(!IsBeneficialAllowed(spelltar) ||
-					(IsGroupOnlySpell(spell_id) &&
-						!(
-							(pBasicGroup && ((pBasicGroup == pBasicGroupTarget) || (pBasicGroup == pBasicGroupTargetPet))) || //Basic Group
-
-							((nGroup > 0) && ((nGroup == nGroupTarget) || (nGroup == nGroupTargetPet))) || //Raid group
-
-							(spelltar == GetPet()) //should be able to cast grp spells on self and pet despite grped status.
-						)
-					)
-				)
+				if (!allowed)
 				{
 					if(!IsNeutralSpell(spell_id)) {
 						if(spells[spell_id].targettype == ST_AEBard) {
@@ -5203,46 +5160,28 @@ bool Mob::DoCastingRangeCheck(uint16 spell_id, CastingSlot slot, Mob* spell_targ
 	return true;
 }
 
-bool Mob::InSameGroup(Mob *other)
+bool Mob::InSameGroup(Mob *other, bool allow_ungrouped_self)
 {
 	if (!other)
 		return false;
 
-	// self
-	if (this == other)
+	if (allow_ungrouped_self && this == other)
 		return true;
 
-	// group
-	if (this->IsGrouped() && other->IsGrouped())
-	{
-		Group *g1 = this->GetGroup();
-		Group *g2 = other->GetGroup();
+	if (!IsClient() || !other->IsClient())
+		return false;
 
-		if(g1 && g2)
-			if (g1->GetID() == g2->GetID())
-				return true;
-	}
+	// Roster refreshes can leave the cached group flags out of sync.
+	Group *group = GetGroup();
+	if (group && group == other->GetGroup())
+		return true;
 
-	// raid group
-	if (this->IsRaidGrouped() && other->IsRaidGrouped())
-	{
-		if (this->IsClient() && other->IsClient())
-		{
-			// solar 20220729 seems like IsRaidGrouped() can get out of sync so we need to check they're really in a raid to avoid a crash
-			Raid *r1 = this->GetRaid();
-			Raid *r2 = other->GetRaid();
-			Client *c1 = this->CastToClient();
-			Client *c2 = other->CastToClient();
+	Raid *raid = GetRaid();
+	if (!raid || raid != other->GetRaid())
+		return false;
 
-			if (r1 && r2)
-				if (r1->GetID() == r2->GetID())
-					if (r1->GetGroup(c1) != 0xFFFFFFFF)
-						if (r1->GetGroup(c1) == r2->GetGroup(c2))
-							return true;
-		}
-	}
-
-	return false;
+	const uint32 subgroup = raid->GetGroup(CastToClient());
+	return subgroup < MAX_RAID_GROUPS && subgroup == raid->GetGroup(other->CastToClient());
 }
 
 bool Mob::InSameRaid(Mob *other)

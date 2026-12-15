@@ -877,7 +877,7 @@ public:
 	void SetGrouped(bool v);
 	inline bool IsRaidGrouped() const { return israidgrouped; }
 	void SetRaidGrouped(bool v);
-	bool InSameGroup(Mob *other);
+	bool InSameGroup(Mob *other, bool allow_ungrouped_self = true);
 	bool InSameRaid(Mob *other);
 	inline uint16 IsLooting() const { return entity_id_being_looted; }
 	void SetLooting(uint16 val) { entity_id_being_looted = val; }
