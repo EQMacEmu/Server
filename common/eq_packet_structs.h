@@ -1922,8 +1922,7 @@ struct Object_Struct {
 /*144*/		float	z;
 /*148*/		float	x;
 /*152*/		float	y;					// Z Position
-/*156*/		char	object_name[16];				// ACTOR ID
-/*172*/		int8	unknown172[14];
+/*156*/		char	object_name[30];				// ACTOR ID, e.g. IT10650_ACTORDEF
 /*186*/		int16	itemsinbag[10]; //if you drop a bag, thats where the items are
 /*206*/		int16	unknown206;
 /*208*/		int32	unknown208; //set to 0xFF
