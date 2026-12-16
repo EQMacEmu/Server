@@ -1903,37 +1903,58 @@ struct BookRequest_Struct {
 	char txtfile[20];
 };
 
-/*
-** Object/Ground Spawn struct
-	We rely on the encode/decode to send the proper packet, this is just an internal data struct like PP.
-	*/
-struct Object_Struct {
-/*00*/	uint32	linked_list_addr[2];// <Zaphod> They are, get this, prev and next, ala linked list
-/*008*/		uint16  itemid;
-/*010*/		uint16  unknown010;
-/*012*/		int32	drop_id;	//this id will be used, if someone clicks on this object
-/*016*/		int16	zone_id;
-/*018*/		uint8   unknown014[6];
-/*024*/		uint8   charges;
-/*025*/		uint8   unknown25;
-/*026*/		uint8   maxcharges;
-/*027*/		uint8	unknown027[113];		// ***Placeholder
-/*140*/		float   heading;
-/*144*/		float	z;
-/*148*/		float	x;
-/*152*/		float	y;					// Z Position
-/*156*/		char	object_name[30];				// ACTOR ID, e.g. IT10650_ACTORDEF
-/*186*/		int16	itemsinbag[10]; //if you drop a bag, thats where the items are
-/*206*/		int16	unknown206;
-/*208*/		int32	unknown208; //set to 0xFF
-/*212*/		uint32	object_type;
-/*216*/		int16	unknown216; //set to 0xFF
-/*218*/		int16	unknown218[2];
-/*224*/
+// EQ_Affect in the ground object's EQItemList record.
+struct ObjectAffect_Struct
+{
+	/*000*/	uint8	type;
+	/*001*/	uint8	level;
+	/*002*/	uint8	charges;
+	/*003*/	uint8	activated;
+	/*004*/	int16	number;
+	/*006*/	int16	duration;
+	/*008*/	int16	data;
 };
+static_assert(sizeof(ObjectAffect_Struct) == 10);
+static_assert(offsetof(ObjectAffect_Struct, charges) == 2);
 
-//<Zaphod> 01 = generic drop, 02 = armor, 19 = weapon
-//[13:40] <Zaphod> and 0xff seems to be indicative of the tradeskill/openable items that end up returning the old style item type in the OP_OpenObject
+// OP_GroundSpawn (0x402c) sends the client's EQItemList layout directly.
+struct Object_Struct
+{
+	/*000*/	uint32	linked_list_addr[2]; // Client pointers
+	/*008*/	int16	itemid;
+	/*010*/	uint16	padding010;
+	/*012*/	int32	drop_id; // Entity ID used by OP_ClickObject
+	/*016*/	int32	zone_id;
+	/*020*/	uint32	my_actor; // Client pointer
+	/*024*/	ObjectAffect_Struct affect;
+	/*034*/	ObjectAffect_Struct con_affects[10];
+	/*134*/	uint16	padding134;
+	/*136*/	int32	expires; // The client stores item value here on a drop
+	/*140*/	float	heading;
+	/*144*/	float	z;
+	/*148*/	float	x; // Server X is client Y
+	/*152*/	float	y; // Server Y is client X
+	/*156*/	char	object_name[30]; // Actor tag, e.g. IT10650_ACTORDEF
+	/*186*/	int16	itemsinbag[10];
+	/*206*/	uint16	padding206;
+	/*208*/	int32	zonefile_index;
+	/*212*/	int32	weight; // A negative value prevents removal on OP_ClickObject
+	/*216*/	int16	key;
+	/*218*/	uint16	padding218;
+	/*220*/	uint32	locked;
+};
+static_assert(sizeof(Object_Struct) == 224);
+static_assert(offsetof(Object_Struct, drop_id) == 12);
+static_assert(offsetof(Object_Struct, my_actor) == 20);
+static_assert(offsetof(Object_Struct, affect) == 24);
+static_assert(offsetof(Object_Struct, con_affects) == 34);
+static_assert(offsetof(Object_Struct, heading) == 140);
+static_assert(offsetof(Object_Struct, object_name) == 156);
+static_assert(offsetof(Object_Struct, itemsinbag) == 186);
+static_assert(offsetof(Object_Struct, zonefile_index) == 208);
+static_assert(offsetof(Object_Struct, weight) == 212);
+static_assert(offsetof(Object_Struct, key) == 216);
+static_assert(offsetof(Object_Struct, locked) == 220);
 
 /*
 ** Click Object Struct

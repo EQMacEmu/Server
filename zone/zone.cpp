@@ -223,13 +223,14 @@ bool Zone::LoadZoneObjects() {
 			entity_list.AddDoor(door);
 		}
 
-		Object_Struct data = {0};
+		Object_Struct data = {};
+		data.zonefile_index = -1;
+		data.key = -1;
 		uint32 id = 0;
         uint32 icon = 0;
         uint32 type = 0;
         uint32 itemid = 0;
         uint32 idx = 0;
-        int16 charges = 0;
 
         id	= (uint32)atoi(row[0]);
         data.zone_id = atoi(row[1]);
@@ -238,28 +239,34 @@ bool Zone::LoadZoneObjects() {
         data.z = atof(row[4]);
         data.heading = atof(row[5]);
 		itemid = (uint32)atoi(row[6]);
-		charges	= (int16)atoi(row[7]);
         strcpy(data.object_name, row[8]);
         type = (uint8)atoi(row[9]);
         icon = (uint32)atoi(row[10]);
-		data.object_type = type;
-		data.linked_list_addr[0] = 0;
-        data.linked_list_addr[1] = 0;
-		data.charges = charges;
-		data.maxcharges = charges;
-			
 
-        EQ::ItemInstance* inst = nullptr;
-        //FatherNitwit: this dosent seem to work...
-        //tradeskill containers do not have an itemid of 0... at least what I am seeing
-        if (itemid == 0) {
-            // Generic tradeskill container
-            inst = new EQ::ItemInstance(ItemInstWorldContainer);
-        }
-        else {
-            // Groundspawn object
-            inst = database.CreateItem(itemid);
-        }
+		EQ::ItemInstance* inst = nullptr;
+		if (itemid == 0)
+		{
+			// Fixed world containers have a positive packet weight of 255.
+			if (type != 0 && type != OT_DROPPEDITEM)
+			{
+				data.weight = 255;
+			}
+			inst = new EQ::ItemInstance(ItemInstWorldContainer);
+		}
+		else
+		{
+			inst = database.CreateItem(itemid);
+			if (type == OT_DROPPEDITEM && inst && inst->IsClassCommon())
+			{
+				// Stacks store their quantity here, even when MaxCharges is one.
+				const int saved_charges = atoi(row[7]);
+				const int limit = inst->IsStackable() ? EQMAC_STACKSIZE : inst->GetItem()->MaxCharges;
+				if (saved_charges > 0 && saved_charges <= limit)
+				{
+					inst->SetCharges(static_cast<int8>(saved_charges));
+				}
+			}
+		}
 
 		// Load child objects if container
 		if (inst && inst->IsType(EQ::item::ItemClassBag)) {

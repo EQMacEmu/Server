@@ -106,9 +106,8 @@ Object::Object(const EQ::ItemInstance* inst, char* name,float max_x,float min_x,
 	strcpy(m_data.object_name, name);
 	RandomSpawn(false);
 
-	// Hardcoded portion for unknown members
-	m_data.unknown208 = 0xFFFFFFFF;
-	m_data.unknown216 = 0xFFFF;
+	m_data.zonefile_index = -1;
+	m_data.key = -1;
 }
 
 // Loading object from client dropping item on ground
@@ -137,9 +136,8 @@ Object::Object(Client* client, const EQ::ItemInstance* inst)
 	respawn_timer.Disable();
 	random_timer.Disable();
 
-	// Hardcoded portion for unknown members
-	m_data.unknown208 = 0xFFFFFFFF;
-	m_data.unknown216 = 0xFFFF;
+	m_data.zonefile_index = -1;
+	m_data.key = -1;
 
 	// Set object name
 	if (inst) {
@@ -193,9 +191,8 @@ Object::Object(const EQ::ItemInstance *inst, float x, float y, float z, float he
 	respawn_timer.Disable();
 	random_timer.Disable();
 
-	// Hardcoded portion for unknown members
-	m_data.unknown208 = 0xFFFFFFFF;
-	m_data.unknown216 = 0xFFFF;
+	m_data.zonefile_index = -1;
+	m_data.key = -1;
 
 	// Set object name
 	if (inst) {
@@ -256,9 +253,8 @@ Object::Object(const char *model, float x, float y, float z, float heading, uint
 	respawn_timer.Disable();
 	random_timer.Disable();
 
-	// Hardcoded portion for unknown members
-	m_data.unknown208 = 0xFFFFFFFF;
-	m_data.unknown216 = 0xFFFF;
+	m_data.zonefile_index = -1;
+	m_data.key = -1;
 
 	if(model)
 		strcpy(m_data.object_name, model);
@@ -407,11 +403,21 @@ EQ::ItemInstance* Object::PopItem(uint8 index)
 
 void Object::CreateSpawnPacket(EQApplicationPacket* app)
 {
+	auto spawn = m_data;
+	if (const auto* item = m_inst ? m_inst->GetItem() : nullptr)
+	{
+		spawn.weight = item->Weight;
+		if (item->IsClassCommon())
+		{
+			spawn.affect.charges = static_cast<uint8>(m_inst->GetCharges());
+		}
+	}
+
 	app->SetOpcode(OP_GroundSpawn);
 	safe_delete_array(app->pBuffer);
-	app->pBuffer = new uchar[sizeof(Object_Struct)];
-	app->size = sizeof(Object_Struct);
-	memcpy(app->pBuffer, &m_data, app->size);
+	app->pBuffer = new uchar[sizeof(spawn)];
+	app->size = sizeof(spawn);
+	memcpy(app->pBuffer, &spawn, app->size);
 }
 
 void Object::CreateDeSpawnPacket(EQApplicationPacket* app)
@@ -816,7 +822,6 @@ uint32 Object::GetType()
 void Object::SetType(uint32 type)
 {
 	this->m_type = type;
-	this->m_data.object_type = type;
 }
 
 uint32 Object::GetIcon()
