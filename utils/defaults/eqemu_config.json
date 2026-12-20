@@ -14,11 +14,7 @@
       "password": "eqemu",
       "db": "peq"
     },
-    "chatserver": {
-      "port": "7778",
-      "host": ""
-    },
-    "mailserver": {
+    "ucs": {
       "host": "",
       "port": "7778"
     },
