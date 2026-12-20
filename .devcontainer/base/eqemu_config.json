@@ -14,11 +14,7 @@
         "password": "peqpass",
         "db": "peq"
       },
-      "chatserver": {
-        "host": "127.0.0.1",
-        "port": "7778"
-      },
-      "mailserver": {
+      "ucs": {
         "host": "127.0.0.1",
         "port": "7778"
       },

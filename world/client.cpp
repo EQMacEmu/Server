@@ -616,8 +616,14 @@ bool Client::HandleEnterWorldPacket(const EQApplicationPacket *app)
 		const WorldConfig* Config = WorldConfig::get();
 		std::string buffer;
 
+		// Local (LAN) clients get world's localaddress, as with the zone address in EnterWorld.
+		std::string ucs_addr = Config->ChatHost;
+		if (cle && cle->IsLocalClient() && !Config->LocalAddress.empty()) {
+			ucs_addr = Config->LocalAddress;
+		}
+
 		buffer = StringFormat("%s,%i,%s.%s,%08X",
-			Config->ChatHost.c_str(),
+			ucs_addr.c_str(),
 			Config->ChatPort,
 			Config->ShortName.c_str(),
 			GetCharName(),
